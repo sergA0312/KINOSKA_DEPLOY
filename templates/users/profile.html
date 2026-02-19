@@ -1,0 +1,118 @@
+{% extends 'layouts/index.html' %}
+
+{% block content %}
+<style>
+    .cover-box { height: 200px; background-color: #fff; background-position: center; background-size: cover; position: relative; border-bottom: 1px solid #2f3336; }
+    .avatar-wrapper { position: absolute; top: -65px; left: 20px; width: 130px; height: 130px; border-radius: 50%; border: 5px solid #000; overflow: hidden; background: #000; }
+    .avatar-wrapper img { width: 100%; height: 100%; object-fit: cover; }
+    .btn-custom { border-radius: 25px; font-weight: 800; padding: 8px 20px; }
+    #headerCanvas { background: white; cursor: crosshair; border-radius: 10px; border: 2px solid #333; width: 100%; }
+</style>
+
+<div class="position-relative">
+    <!-- ОБЛОЖКА С ПРОВЕРКОЙ -->
+    <div class="cover-box" style="{% if profile.header_image %}background-image: url('{{ profile.header_image.url }}');{% endif %}"></div>
+
+    <div class="px-3 position-relative">
+        <div class="avatar-wrapper">
+            <!-- АВАТАРКА С ПРОВЕРКОЙ -->
+            {% if profile.avatar %}
+                <img src="{{ profile.avatar.url }}" alt="avatar">
+            {% else %}
+                <div class="w-100 h-100 d-flex align-items-center justify-content-center bg-secondary"><i class="bi bi-person fs-1"></i></div>
+            {% endif %}
+        </div>
+
+        <div class="d-flex justify-content-end p-3 gap-2">
+            {% if request.user == profile_user %}
+                <button class="btn btn-outline-light btn-custom" data-bs-toggle="modal" data-bs-target="#editModal">Редактировать</button>
+            {% else %}
+                <a href="{% url 'chat' profile_user.username %}" class="btn btn-outline-light rounded-circle"><i class="bi bi-envelope"></i></a>
+                <a href="{% url 'toggle_follow' profile_user.username %}" class="btn {% if profile in request.user.profile.follows.all %}btn-outline-light{% else %}btn-light{% endif %} btn-custom">
+                    {% if profile in request.user.profile.follows.all %}Читаю{% else %}Читать{% endif %}
+                </a>
+            {% endif %}
+        </div>
+
+        <div class="mt-5 px-3">
+            <h3 class="fw-bold m-0">{{ profile_user.username }} <i class="bi bi-patch-check-fill text-primary"></i></h3>
+            <p class="text-muted">@{{ profile_user.username }}</p>
+            <p class="my-3">{{ profile.bio|default:"Киноман со стажем." }}</p>
+            <div class="d-flex gap-3 text-muted small">
+                <span><b class="text-white">{{ favorites.count }}</b> Избранное</span>
+                <span><b class="text-white">{{ profile.followers.count }}</b> Подписчиков</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 border-bottom border-secondary d-flex">
+        <div class="p-3 flex-grow-1 text-center fw-bold border-bottom border-primary border-4">Любимые фильмы</div>
+    </div>
+
+    <!-- СПИСОК ИЗБРАННОГО С ПРОВЕРКОЙ -->
+    <div class="row g-2 p-2">
+        {% for movie in favorites %}
+        <div class="col-6 col-md-4">
+            <div class="card bg-dark text-white border-0 rounded-4 overflow-hidden shadow-sm">
+                {% if movie.preview %}
+                    <img src="{{ movie.preview.url }}" style="height: 140px; object-fit: cover;">
+                {% else %}
+                    <div style="height: 140px; background: #16181c;" class="d-flex align-items-center justify-content-center text-secondary">
+                        <i class="bi bi-film fs-2"></i>
+                    </div>
+                {% endif %}
+                <div class="p-2 small fw-bold text-center">{{ movie.title }}</div>
+            </div>
+        </div>
+        {% empty %}
+            <p class="text-center py-5 text-muted">Тут пока пусто 🍿</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- МОДАЛКА РЕДАКТИРОВАНИЯ -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-black border-secondary text-white rounded-4">
+            <div class="modal-header border-0">
+                <h5 class="fw-bold">Настроить профиль</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{% url 'edit_profile' %}" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <label class="small text-muted mb-2">Нарисуй фон:</label>
+                    <canvas id="headerCanvas" width="800" height="200"></canvas>
+                    <button type="button" class="btn btn-sm btn-outline-danger mt-1" onclick="ctx.clearRect(0,0,800,200)">Очистить</button>
+                    <input type="hidden" name="header_data" id="headerData">
+
+                    <div class="mt-4">
+                        <label class="small text-muted mb-2">Фото профиля</label>
+                        <input type="file" name="avatar" class="form-control bg-dark text-white border-0 mb-3">
+                        <label class="small text-muted mb-2">О себе</label>
+                        <textarea name="bio" class="form-control bg-dark text-white border-0" rows="2">{{ profile.bio }}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="submit" class="btn btn-primary rounded-pill px-5 fw-bold" onclick="document.getElementById('headerData').value = canvas.toDataURL()">Сохранить всё</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('headerCanvas');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = '#000';
+    canvas.onmousedown = () => drawing = true;
+    canvas.onmouseup = () => { drawing = false; ctx.beginPath(); };
+    canvas.onmousemove = (e) => {
+        if (!drawing) return;
+        const rect = canvas.getBoundingClientRect();
+        ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+        ctx.stroke();
+    };
+</script>
+{% endblock %}

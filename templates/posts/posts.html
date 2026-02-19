@@ -1,0 +1,103 @@
+{% extends 'layouts/index.html' %}
+
+{% block content %}
+<style>
+    .search-wrapper { position: relative; max-width: 600px; margin: 0 auto; }
+    #suggestions-box {
+        position: absolute; top: 100%; left: 0; right: 0;
+        background: #16181c; border-radius: 15px;
+        z-index: 1000; display: none; border: 1px solid #2f3336;
+        margin-top: 5px; overflow: hidden;
+    }
+    .suggestion-item { padding: 12px 20px; cursor: pointer; color: #fff; }
+    .suggestion-item:hover { background: #1d9bf0; }
+    .post-card { background-color: #000; transition: 0.2s; border-bottom: 1px solid #2f3336; }
+    .post-card:hover { background-color: #080808; }
+</style>
+
+<div class="p-0">
+    <!-- Поиск -->
+    <div class="p-3 border-bottom border-secondary">
+        <div class="search-wrapper">
+            <form action="." method="get" id="searchForm">
+                <input type="text" name="search" id="searchInput" 
+                       class="form-control bg-dark border-0 text-white rounded-pill px-4" 
+                       style="background-color: #16181c !important;"
+                       placeholder="Поиск фильма..." value="{{ search_text|default:'' }}" autocomplete="off">
+            </form>
+            <div id="suggestions-box" class="shadow-lg"></div>
+        </div>
+    </div>
+
+    <!-- Список постов -->
+    <div class="posts-list">
+        {% for post in posts %}
+        <div class="p-3 post-card">
+            <div class="d-flex gap-3">
+                <!-- ПРОВЕРКА КАРТИНКИ -->
+                {% if post.preview %}
+                    <img src="{{ post.preview.url }}" class="rounded-4" style="width: 120px; height: 170px; object-fit: cover; border: 1px solid #2f3336;">
+                {% else %}
+                    <div class="rounded-4 bg-dark d-flex align-items-center justify-content-center text-secondary" style="width: 120px; height: 170px; border: 1px solid #2f3336;">
+                        <i class="bi bi-camera-video fs-2"></i>
+                    </div>
+                {% endif %}
+                
+                <div class="flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h5 class="fw-bold mb-1" style="color: #e7e9ea;">{{ post.title }}</h5>
+                            <p class="mb-2" style="font-size: 0.85rem; color: #ffd700;">⭐ {{ post.rate }} / 10</p>
+                        </div>
+                        
+                        <!-- Сердечко -->
+                        <a href="{% url 'toggle_favorite' post.id %}" class="text-decoration-none">
+                            {% if request.user.is_authenticated and post in request.user.profile.favorites.all %}
+                                <i class="bi bi-heart-fill text-danger fs-4"></i>
+                            {% else %}
+                                <i class="bi bi-heart text-secondary fs-4"></i>
+                            {% endif %}
+                        </a>
+                    </div>
+
+                    <p style="color: #71767b; font-size: 0.9rem;" class="mb-2">{{ post.description|truncatewords:20 }}</p>
+
+                    <div class="mb-3">
+                        {% for hashtag in post.hashtags.all %}
+                            <a href="?tag={{ hashtag.title }}" class="text-decoration-none me-2" style="color: #1d9bf0; font-size: 0.85rem;">#{{ hashtag.title }}</a>
+                        {% endfor %}
+                    </div>
+
+                    <a href="{% url 'post_detail' post.id %}" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold" style="background-color: #1d9bf0; border: none;">Смотреть</a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+            <div class="p-5 text-center text-muted">Кино не найдено 🍿</div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    // Скрипт подсказок
+    const searchInput = document.getElementById('searchInput');
+    const suggestBox = document.getElementById('suggestions-box');
+    searchInput.addEventListener('input', async () => {
+        const query = searchInput.value.trim();
+        if (query.length > 1) {
+            const response = await fetch(`/posts/search-suggest/?q=${query}`);
+            const data = await response.json();
+            if (data.results.length > 0) {
+                suggestBox.innerHTML = data.results.map(t => `<div class="suggestion-item">${t}</div>`).join('');
+                suggestBox.style.display = 'block';
+            } else { suggestBox.style.display = 'none'; }
+        } else { suggestBox.style.display = 'none'; }
+    });
+    suggestBox.addEventListener('click', (e) => {
+        if (e.target.classList.contains('suggestion-item')) {
+            searchInput.value = e.target.innerText;
+            document.getElementById('searchForm').submit();
+        }
+    });
+</script>
+{% endblock %}

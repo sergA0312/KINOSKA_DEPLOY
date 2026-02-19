@@ -1,0 +1,67 @@
+{% extends 'layouts/index.html' %}
+{% block content %}
+<style>
+    .pass-wrapper { position: relative; }
+    .toggle-password {
+        position: absolute;
+        right: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #71767b;
+        z-index: 10;
+    }
+    .form-control:focus { box-shadow: none; border-color: #1d9bf0; }
+</style>
+
+<div class="d-flex justify-content-center align-items-center" style="min-height: 80vh;">
+    <div class="bg-black p-5 rounded-4 border border-secondary shadow-lg" style="width: 100%; max-width: 450px;">
+        <h2 class="fw-bold mb-4 text-center">Создать аккаунт</h2>
+        
+        <form method="post" id="regForm">
+            {% csrf_token %}
+            
+            {% for field in form %}
+                <div class="mb-3">
+                    <label class="small text-muted mb-1">{{ field.label }}</label>
+                    
+                    {% if field.name == 'password' or field.name == 'confirm_password' %}
+                        <!-- Поля пароля с иконкой глаза -->
+                        <div class="pass-wrapper">
+                            {{ field }}
+                            <i class="bi bi-eye toggle-password" onclick="togglePass('{{ field.id_for_label }}', this)"></i>
+                        </div>
+                    {% else %}
+                        {{ field }}
+                    {% endif %}
+                    
+                    {% if field.errors %}
+                        <small class="text-danger">{{ field.errors.0 }}</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <button class="btn btn-light w-100 rounded-pill py-2 fw-bold mt-3">Зарегистрироваться</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Функция переключения видимости пароля
+    function togglePass(fieldId, icon) {
+        const input = document.getElementById(fieldId);
+        if (input.type === "password") {
+            input.type = "text";
+            icon.classList.replace("bi-eye", "bi-eye-slash");
+        } else {
+            input.type = "password";
+            icon.classList.replace("bi-eye-slash", "bi-eye");
+        }
+    }
+
+    // Применяем стили Bootstrap к инпутам Django
+    document.querySelectorAll('input, textarea').forEach(el => {
+        el.classList.add('form-control', 'bg-dark', 'text-white', 'border-secondary');
+    });
+</script>
+{% endblock %}

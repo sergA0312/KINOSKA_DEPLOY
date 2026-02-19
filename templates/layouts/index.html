@@ -1,0 +1,66 @@
+<!-- C:\Users\Lenovo\lesson1\templates\layouts\index.html -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>KINOSHKA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #000; color: #fff; font-family: -apple-system, system-ui, sans-serif; }
+        .main-grid { display: grid; grid-template-columns: 250px 1fr 350px; max-width: 1250px; margin: 0 auto; }
+        .sidebar { height: 100vh; position: sticky; top: 0; padding: 15px; border-right: 1px solid #2f3336; }
+        .nav-item-custom {
+            display: flex; align-items: center; padding: 12px 15px; border-radius: 30px;
+            color: #fff; text-decoration: none; font-size: 1.2rem; transition: 0.2s; margin-bottom: 5px;
+        }
+        .nav-item-custom:hover { background-color: #181818; }
+        .nav-item-custom i { font-size: 1.6rem; margin-right: 15px; }
+        
+        .btn-publish { background: #1d9bf0; color: #fff; border: none; border-radius: 30px; 
+                       width: 100%; padding: 12px; font-weight: bold; margin-top: 20px; text-align: center; }
+        
+        .content-main { border-right: 1px solid #2f3336; min-height: 100vh; }
+        .right-panel { padding: 20px; }
+    </style>
+</head>
+<body>
+    <div class="main-grid">
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <h4 class="fw-bold mb-4 px-3">DEVBLOGS</h4>
+            <a href="{% url 'home' %}" class="nav-item-custom"><i class="bi bi-house-door-fill"></i> Главная</a>
+            <a href="{% url 'posts_list' %}" class="nav-item-custom"><i class="bi bi-search"></i> Поиск</a>
+            
+            {% if request.user.is_authenticated %}
+                <!-- Если вошел: Профиль, Кнопка Опубликовать и Выйти -->
+                <a href="{% url 'profile' request.user.username %}" class="nav-item-custom"><i class="bi bi-person"></i> Профиль</a>
+                <a href="{% url 'post_create' %}" class="btn-publish text-decoration-none d-block">Опубликовать</a>
+                <div class="mt-auto mb-3">
+                    <a href="{% url 'logout' %}" class="text-danger text-decoration-none px-3 small">
+                        <i class="bi bi-box-arrow-right"></i> Выйти (@{{ request.user.username }})
+                    </a>
+                </div>
+            {% else %}
+                <!-- Если не вошел: кнопки Войти и Регистрация -->
+                <a href="{% url 'login' %}" class="nav-item-custom"><i class="bi bi-box-arrow-in-right"></i> Войти</a>
+                <a href="{% url 'register' %}" class="nav-item-custom"><i class="bi bi-person-plus"></i> Регистрация</a>
+            {% endif %}
+        </div>
+
+        <!-- CONTENT -->
+        <div class="content-main">
+            {% block content %}{% endblock %}
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="right-panel">
+            <div class="bg-dark p-3 rounded-4">
+                <h5 class="fw-bold">Актуальное</h5>
+                <p class="text-primary">#Недоайтишники</p>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

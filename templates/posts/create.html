@@ -1,0 +1,17 @@
+{% extends 'layouts/index.html' %}
+
+{% block content %}
+<div class="container mt-5" style="max-width: 600px;">
+    <div class="card p-4 shadow">
+        <h2 class="mb-4">Добавить новый фильм</h2>
+        
+        <form action="/posts/create/" method="post" enctype="multipart/form-data">
+            {% csrf_token %} <!-- Защита Django от взлома -->
+            
+            {{ form.as_p }} <!-- Отрисовка всех полей формы параграфами -->
+            
+            <button type="submit" class="btn btn-primary w-100 mt-3">Создать фильм</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

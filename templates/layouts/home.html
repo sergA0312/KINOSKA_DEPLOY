@@ -1,0 +1,14 @@
+<!-- C:\Users\Lenovo\lesson1\templates\layouts\home.html -->
+{% extends 'layouts/index.html' %}
+
+{% block content %}
+<div class="p-4">
+    <div class="py-5 text-center">
+        <h1 class="display-4 fw-bold">Добро пожаловать в KINOSHKA</h1>
+        <p class="lead text-muted">Твой личный кинотеатр с душой социальной сети.</p>
+        <div class="mt-4">
+            <a href="{% url 'posts_list' %}" class="btn btn-primary rounded-pill px-5 py-2 fw-bold">Начать просмотр</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

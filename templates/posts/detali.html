@@ -1,0 +1,261 @@
+{% extends 'layouts/index.html' %}
+
+{% block content %}
+<style>
+    /* Плеер и основная инфо */
+    .video-section {
+        border-bottom: 1px solid #2f3336;
+        background-color: #000;
+    }
+
+    /* Стили чата */
+    .chat-container {
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        padding-bottom: 100px; /* Отступ для липкой формы */
+    }
+
+    .comment-bubble {
+        padding: 12px 16px;
+        border-radius: 20px;
+        max-width: 85%;
+        position: relative;
+    }
+
+    /* Свои сообщения (справа, синие) */
+    .my-comment {
+        align-self: flex-end;
+        background-color: #1d9bf0;
+        color: #fff;
+    }
+
+    /* Чужие сообщения (слева, серые) */
+    .other-comment {
+        align-self: flex-start;
+        background-color: #16181c;
+        border: 1px solid #2f3336;
+        color: #fff;
+    }
+
+    /* Ссылка на автора */
+    .author-link {
+        font-weight: 800;
+        font-size: 0.85rem;
+        text-decoration: none !important;
+        margin-bottom: 4px;
+        display: block;
+    }
+
+    .my-comment .author-link { color: #e1f5fe; }
+    .other-comment .author-link { color: #1d9bf0; }
+
+    /* Текст сообщения */
+    .comment-text {
+        font-size: 0.95rem;
+        margin: 0;
+        word-wrap: break-word;
+    }
+
+    /* Плеер в чате */
+    audio {
+        height: 30px;
+        width: 100%;
+        margin-top: 8px;
+        filter: invert(100%); /* Чтобы плеер был виден на темном фоне */
+    }
+
+    .timestamp {
+        font-size: 0.65rem;
+        opacity: 0.7;
+        margin-top: 5px;
+        text-align: right;
+    }
+
+    /* Липкая панель ввода как в мессенджерах */
+    .input-panel {
+        position: sticky;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(10px);
+        padding: 15px;
+        border-top: 1px solid #2f3336;
+    }
+
+    .form-input {
+        background-color: #202327 !important;
+        border: none !important;
+        color: white !important;
+        border-radius: 25px !important;
+        padding-left: 20px;
+    }
+
+    .btn-record {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #2f3336;
+        background: transparent;
+        color: #f4212e;
+        transition: 0.3s;
+    }
+
+    .btn-record.active {
+        background: #f4212e;
+        color: white;
+        box-shadow: 0 0 15px rgba(244, 33, 46, 0.4);
+    }
+</style>
+
+<div class="p-0">
+    <!-- ПЛЕЕР -->
+    <div class="video-section">
+        <div class="ratio ratio-16x9">
+            {% if post.video %}
+                <video controls poster="{{ post.preview.url }}">
+                    <source src="{{ post.video.url }}" type="video/mp4">
+                    Ваш браузер не поддерживает видео.
+                </video>
+            {% else %}
+                <div class="d-flex align-items-center justify-content-center text-muted bg-dark">
+                    <div class="text-center">
+                        <i class="bi bi-camera-video-off fs-1"></i>
+                        <p class="mt-2">Видео еще не загружено</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="p-4">
+            <h2 class="fw-bold mb-1">{{ post.title }}</h2>
+            <div class="d-flex gap-3 mb-3">
+                <span class="text-warning">⭐ {{ post.rate }} / 10</span>
+                <span class="text-muted">|</span>
+                <span class="text-muted">{{ post.created_date|date:"d E Y" }}</span>
+            </div>
+            <p style="color: #71767b; font-size: 1.1rem;">{{ post.description }}</p>
+            
+            <div class="mt-3">
+                {% for hashtag in post.hashtags.all %}
+                    <a href="{% url 'posts_list' %}?tag={{ hashtag.title }}" class="text-decoration-none me-2" style="color: #1d9bf0;">#{{ hashtag.title }}</a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ЧАТ ОБСУЖДЕНИЯ -->
+    <div class="chat-container">
+        <h4 class="fw-bold px-2 mb-4">Обсуждение</h4>
+
+        {% for comment in comments %}
+            <div class="comment-bubble {% if comment.author == request.user %}my-comment{% else %}other-comment{% endif %}">
+                
+                <!-- Юзернейм ССЫЛКА -->
+                {% if comment.author %}
+                    <a href="{% url 'profile' username=comment.author.username %}" class="author-link">
+                        @{{ comment.author.username }}
+                    </a>
+                {% else %}
+                    <span class="author-link text-secondary">@Аноним</span>
+                {% endif %}
+
+                {% if comment.text %}
+                    <p class="comment-text">{{ comment.text }}</p>
+                {% endif %}
+
+                {% if comment.voice %}
+                    <audio controls>
+                        <source src="{{ comment.voice.url }}" type="audio/wav">
+                    </audio>
+                {% endif %}
+
+                <div class="timestamp">
+                    {{ comment.created_date|date:"H:i" }}
+                </div>
+            </div>
+        {% empty %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-chat-dots fs-1"></i>
+                <p class="mt-2">Будь первым, кто поделится мнением!</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- ФОРМА ОТПРАВКИ -->
+    <div class="input-panel">
+        <form action="." method="post" enctype="multipart/form-data" id="commentForm">
+            {% csrf_token %}
+            <div class="container d-flex gap-3 align-items-center">
+                
+                <!-- Кнопка микрофона -->
+                <button type="button" id="recordBtn" class="btn-record">
+                    <i class="bi bi-mic-fill" id="micIcon"></i>
+                </button>
+
+                <!-- Поле текста -->
+                <input type="text" name="text" class="form-control form-input" placeholder="Написать комментарий..." autocomplete="off">
+                
+                <!-- Скрытый инпут для файла -->
+                <input type="file" name="voice" id="voiceInput" class="d-none">
+
+                <!-- Кнопка отправить -->
+                <button type="submit" class="btn btn-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </div>
+            <div class="text-center mt-2">
+                <small id="recordStatus" class="text-danger fw-bold" style="font-size: 0.75rem;"></small>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ЛОГИКА ЗАПИСИ -->
+<script>
+    let mediaRecorder;
+    let audioChunks = [];
+    const recordBtn = document.getElementById('recordBtn');
+    const micIcon = document.getElementById('micIcon');
+    const statusText = document.getElementById('recordStatus');
+    const voiceInput = document.getElementById('voiceInput');
+
+    recordBtn.onclick = async () => {
+        if (!mediaRecorder || mediaRecorder.state === 'inactive') {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(audioChunks, { type: 'audio/wav' });
+                    const file = new File([blob], "voice_msg.wav", { type: 'audio/wav' });
+                    
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    voiceInput.files = dt.files;
+                    
+                    statusText.innerText = "Голос готов к отправке! Нажми на самолетик.";
+                    recordBtn.classList.remove('active');
+                    micIcon.className = 'bi bi-mic-fill';
+                };
+
+                mediaRecorder.start();
+                recordBtn.classList.add('active');
+                micIcon.className = 'bi bi-stop-fill';
+                statusText.innerText = "Запись идет...";
+            } catch (err) {
+                alert("Микрофон недоступен: " + err);
+            }
+        } else {
+            mediaRecorder.stop();
+        }
+    };
+</script>
+
+{% endblock %}

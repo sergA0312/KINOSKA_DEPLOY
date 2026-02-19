@@ -1,0 +1,29 @@
+{% extends 'layouts/index.html' %}
+{% block content %}
+<div class="d-flex flex-column" style="height: 100vh;">
+    <div class="p-3 border-bottom border-secondary">
+        <h5 class="fw-bold m-0">Переписка с @{{ recipient.username }}</h5>
+    </div>
+
+    <div class="flex-grow-1 overflow-auto p-3 d-flex flex-column gap-2" id="chatbox">
+        {% for msg in chat_messages %}
+            <div class="p-2 px-3 rounded-4 shadow-sm {% if msg.sender == request.user %}ms-auto bg-primary{% else %}bg-dark border border-secondary{% endif %}" style="max-width: 70%;">
+                {{ msg.text }}
+                <div style="font-size: 0.6rem; opacity: 0.5;" class="text-end mt-1">{{ msg.created_date|date:"H:i" }}</div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="p-3 bg-black border-top border-secondary">
+        <form method="post" class="d-flex gap-2">
+            {% csrf_token %}
+            <input type="text" name="text" class="form-control bg-dark border-0 text-white rounded-pill" placeholder="Напишите сообщение...">
+            <button class="btn btn-primary rounded-circle">▶</button>
+        </form>
+    </div>
+</div>
+<script>
+    var chat = document.getElementById("chatbox");
+    chat.scrollTop = chat.scrollHeight;
+</script>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'layouts/index.html' %}
+{% block content %}
+<div class="d-flex justify-content-center align-items-center" style="height: 80vh;">
+    <div class="bg-dark p-5 rounded-5 border border-secondary text-center shadow-lg" style="max-width: 400px;">
+        <i class="bi bi-envelope-check text-primary display-1 mb-4"></i>
+        <h2 class="fw-bold">Проверь почту</h2>
+        <p class="text-muted small mb-4">Мы отправили 6-значный код на твой Gmail. Введи его ниже:</p>
+        
+        <form method="post">
+            {% csrf_token %}
+            <input type="text" name="code" class="form-control bg-black border-secondary text-white text-center fs-1 fw-bold mb-4" placeholder="000000" maxlength="6">
+            <button class="btn btn-primary w-100 rounded-pill py-3 fw-bold">Подтвердить и войти</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
